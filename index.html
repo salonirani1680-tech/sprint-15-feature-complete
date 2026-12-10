@@ -1,0 +1,260 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feature Complete | Project Workspace</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Top Navigation -->
+    <header class="topbar">
+        <a href="#" class="brand">
+            <span class="brand-mark">F.</span>
+            <span>feature<span class="brand-light">complete</span></span>
+        </a>
+
+        <nav class="top-nav">
+            <a href="#workspace" class="nav-link active">Workspace</a>
+            <a href="#board" class="nav-link">My Board</a>
+        </nav>
+
+        <div class="top-actions">
+            <button id="themeToggle" class="theme-btn" aria-label="Toggle theme">☾</button>
+            <div class="user-avatar">U</div>
+        </div>
+    </header>
+
+    <main class="container" id="workspace">
+
+        <!-- Hero Section -->
+        <section class="hero">
+            <div class="hero-content">
+                <p class="eyebrow">YOUR PERSONAL PROJECT SPACE</p>
+                <h1>Make room for<br><span>great ideas.</span></h1>
+                <p class="hero-description">
+                    Plan your work, organize your thoughts and
+                    turn your ideas into accomplishments.
+                </p>
+
+                <button class="create-btn" id="openTask">
+                    + Create a task
+                </button>
+            </div>
+
+            <div class="hero-art">
+                <div class="art-circle circle-one"></div>
+                <div class="art-circle circle-two"></div>
+                <div class="art-note">
+                    <span>✳</span>
+                    <strong>Stay focused.</strong>
+                    <small>One task at a time.</small>
+                </div>
+                <div class="art-sticker">DO<br>GOOD<br>WORK.</div>
+            </div>
+        </section>
+
+        <!-- Workspace Header -->
+        <section class="board-section" id="board">
+
+            <div class="board-header">
+                <div>
+                    <p class="eyebrow">MY WORKSPACE / 01</p>
+                    <h2>Project Board<span class="heading-dot">.</span></h2>
+                    <p class="board-subtitle">
+                        A clear space for everything you're working on.
+                    </p>
+                </div>
+
+                <div class="board-summary">
+                    <div>
+                        <strong id="totalCount">0</strong>
+                        <span>Total tasks</span>
+                    </div>
+                    <div class="summary-divider"></div>
+                    <div>
+                        <strong id="doneCount">0</strong>
+                        <span>Completed</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Toolbar -->
+            <div class="toolbar">
+
+                <div class="search-box">
+                    <span>⌕</span>
+                    <input type="search" id="searchInput"
+                        placeholder="Find a task...">
+                </div>
+
+                <div class="filter-group">
+                    <select id="priorityFilter">
+                        <option value="all">All priorities</option>
+                        <option value="High">High priority</option>
+                        <option value="Medium">Medium priority</option>
+                        <option value="Low">Low priority</option>
+                    </select>
+
+                    <select id="sortFilter">
+                        <option value="newest">Newest first</option>
+                        <option value="oldest">Oldest first</option>
+                        <option value="due">Due date</option>
+                    </select>
+
+                    <button id="clearFilters" class="clear-btn">
+                        Clear
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kanban Board -->
+            <div class="kanban-board">
+
+                <!-- TO DO -->
+                <section class="kanban-column" data-status="pending">
+                    <div class="column-heading">
+                        <div class="column-title">
+                            <span class="column-dot todo-dot"></span>
+                            <h3>To Do</h3>
+                            <span class="column-count" id="pendingCount">0</span>
+                        </div>
+                        <button class="column-add" data-add="pending"
+                            aria-label="Add task to To Do">+</button>
+                    </div>
+
+                    <div class="column-description">
+                        Ideas waiting to happen.
+                    </div>
+
+                    <div class="task-container" id="pendingList"></div>
+                </section>
+
+                <!-- IN PROGRESS -->
+                <section class="kanban-column" data-status="progress">
+                    <div class="column-heading">
+                        <div class="column-title">
+                            <span class="column-dot progress-dot"></span>
+                            <h3>In Progress</h3>
+                            <span class="column-count" id="progressCount">0</span>
+                        </div>
+                        <button class="column-add" data-add="progress"
+                            aria-label="Add task to In Progress">+</button>
+                    </div>
+
+                    <div class="column-description">
+                        Work currently in motion.
+                    </div>
+
+                    <div class="task-container" id="progressList"></div>
+                </section>
+
+                <!-- DONE -->
+                <section class="kanban-column" data-status="completed">
+                    <div class="column-heading">
+                        <div class="column-title">
+                            <span class="column-dot done-dot"></span>
+                            <h3>Done</h3>
+                            <span class="column-count" id="completedCount">0</span>
+                        </div>
+                        <button class="column-add" data-add="completed"
+                            aria-label="Add completed task">+</button>
+                    </div>
+
+                    <div class="column-description">
+                        Little wins worth celebrating.
+                    </div>
+
+                    <div class="task-container" id="completedList"></div>
+                </section>
+
+            </div>
+
+            <div id="emptyState" class="global-empty">
+                <div>✳</div>
+                <h3>Your board is waiting.</h3>
+                <p>Create your first task and start organizing your work.</p>
+                <button class="create-btn" id="emptyCreate">
+                    + Create your first task
+                </button>
+            </div>
+
+        </section>
+
+        <!-- Bottom Footer -->
+        <footer class="footer">
+            <span>FEATURE COMPLETE © 2026</span>
+            <span>Make progress, not perfection. ✳</span>
+        </footer>
+
+    </main>
+
+    <!-- Task Modal -->
+    <div class="modal-overlay" id="modalOverlay">
+
+        <div class="modal">
+            <div class="modal-header">
+                <div>
+                    <p class="eyebrow">YOUR NEXT MOVE</p>
+                    <h2 id="modalTitle">Create a task</h2>
+                    <p>Give your next idea a little direction.</p>
+                </div>
+
+                <button id="closeModal" class="close-btn"
+                    aria-label="Close modal">×</button>
+            </div>
+
+            <form id="taskForm">
+
+                <label for="taskTitle">Task name *</label>
+                <input type="text" id="taskTitle"
+                    placeholder="e.g. Complete project design"
+                    maxlength="100" required>
+
+                <label for="taskDescription">Description</label>
+                <textarea id="taskDescription" rows="3"
+                    placeholder="Add some details..."
+                    maxlength="500"></textarea>
+
+                <div class="form-row">
+                    <div>
+                        <label for="taskPriority">Priority</label>
+                        <select id="taskPriority">
+                            <option value="High">High</option>
+                            <option value="Medium" selected>Medium</option>
+                            <option value="Low">Low</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="taskStatus">Task status</label>
+                        <select id="taskStatus">
+                            <option value="pending">To Do</option>
+                            <option value="progress">In Progress</option>
+                            <option value="completed">Done</option>
+                        </select>
+                    </div>
+                </div>
+
+                <label for="taskDate">Deadline *</label>
+                <input type="date" id="taskDate" required>
+
+                <div class="modal-footer">
+                    <button type="button" id="cancelModal" class="cancel-btn">
+                        Cancel
+                    </button>
+
+                    <button type="submit" class="create-btn" id="saveTask">
+                        Save task
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+    <script src="script. js"></script>
+</body>
+</html>

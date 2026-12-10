@@ -1,0 +1,781 @@
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    // =====================================
+    // 1. SELECT ELEMENTS
+    // =====================================
+
+    const modal = document.getElementById("modalOverlay");
+    const form = document.getElementById("taskForm");
+
+    const openTask = document.getElementById("openTask");
+    const emptyCreate = document.getElementById("emptyCreate");
+    const closeModal = document.getElementById("closeModal");
+    const cancelModal = document.getElementById("cancelModal");
+
+    const titleInput = document.getElementById("taskTitle");
+    const descriptionInput = document.getElementById("taskDescription");
+    const priorityInput = document.getElementById("taskPriority");
+    const statusInput = document.getElementById("taskStatus");
+    const dateInput = document.getElementById("taskDate");
+
+    const searchInput = document.getElementById("searchInput");
+    const priorityFilter = document.getElementById("priorityFilter");
+    const sortFilter = document.getElementById("sortFilter");
+    const clearFilters = document.getElementById("clearFilters");
+
+    const themeToggle = document.getElementById("themeToggle");
+
+    const modalTitle = document.getElementById("modalTitle");
+    const saveButton = document.getElementById("saveTask");
+
+    const emptyState = document.getElementById("emptyState");
+
+    const columns = {
+        pending: document.getElementById("pendingList"),
+        progress: document.getElementById("progressList"),
+        completed: document.getElementById("completedList")
+    };
+
+    const statusNames = {
+        pending: "To Do",
+        progress: "In Progress",
+        completed: "Done"
+    };
+
+    const statusOptions = [
+        "pending",
+        "progress",
+        "completed"
+    ];
+
+
+    // =====================================
+    // 2. APPLICATION DATA
+    // =====================================
+
+    function loadTasks() {
+
+        try {
+            const saved = localStorage.getItem("fc_workspace_tasks");
+
+            const data = saved ? JSON.parse(saved) : [];
+
+            if (!Array.isArray(data)) return [];
+
+            return data.filter(task =>
+                task &&
+                typeof task.id === "string" &&
+                typeof task.title === "string" &&
+                ["pending", "progress", "completed"].includes(task.status) &&
+                ["High", "Medium", "Low"].includes(task.priority) &&
+                typeof task.dueDate === "string"
+            );
+
+        } catch (error) {
+            console.error("Loading error:", error);
+            return [];
+        }
+    }
+
+    let tasks = loadTasks();
+    let editingId = null;
+
+
+    // =====================================
+    // 3. LOCAL STORAGE
+    // =====================================
+
+    function saveTasks() {
+
+        try {
+
+            localStorage.setItem(
+                "fc_workspace_tasks",
+                JSON.stringify(tasks)
+            );
+
+            return true;
+
+        } catch (error) {
+
+            console.error("Saving error:", error);
+            alert("Unable to save tasks. Check your browser storage.");
+
+            return false;
+        }
+    }
+
+
+    // =====================================
+    // 4. HELPER FUNCTIONS
+    // =====================================
+
+    function escapeHTML(value) {
+
+        return String(value ?? "").replace(/[&<>"']/g, char => {
+
+            const entities = {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            };
+
+            return entities[char];
+        });
+    }
+
+    function today() {
+
+        const date = new Date();
+
+        return [
+            date.getFullYear(),
+            String(date.getMonth() + 1).padStart(2, "0"),
+            String(date.getDate()).padStart(2, "0")
+        ].join("-");
+    }
+
+    function formatDate(value) {
+
+        if (!value) return "No deadline";
+
+        const [year, month, day] = value.split("-");
+
+        const date = new Date(
+            Number(year),
+            Number(month) - 1,
+            Number(day)
+        );
+
+        return date.toLocaleDateString("en-IN", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric"
+        });
+    }
+
+
+    // =====================================
+    // 5. OPEN AND CLOSE MODAL
+    // =====================================
+
+    function openForm(defaultStatus = "pending") {
+
+        form.reset();
+
+        editingId = null;
+
+        modalTitle.textContent = "Create a task";
+        saveButton.textContent = "Save task";
+
+        statusInput.value = defaultStatus;
+        dateInput.min = today();
+
+        modal.classList.add("show");
+
+        titleInput.focus();
+    }
+
+    function closeForm() {
+
+        modal.classList.remove("show");
+
+        form.reset();
+
+        editingId = null;
+    }
+
+    openTask.addEventListener("click", () => openForm());
+
+    emptyCreate.addEventListener("click", () => openForm());
+
+    closeModal.addEventListener("click", closeForm);
+
+    cancelModal.addEventListener("click", closeForm);
+
+    modal.addEventListener("click", function (event) {
+
+        if (event.target === modal) {
+            closeForm();
+        }
+    });
+
+    document.addEventListener("keydown", function (event) {
+
+        if (event.key === "Escape" && modal.classList.contains("show")) {
+            closeForm();
+        }
+    });
+
+
+    // =====================================
+    // 6. ADD AND EDIT TASK
+    // =====================================
+
+    form.addEventListener("submit", function (event) {
+
+        event.preventDefault();
+
+        const title = titleInput.value.trim();
+        const description = descriptionInput.value.trim();
+        const priority = priorityInput.value;
+        const status = statusInput.value;
+        const dueDate = dateInput.value;
+
+        if (!title || !dueDate) {
+            alert("Please enter task name and deadline.");
+            return;
+        }
+
+        if (!["High", "Medium", "Low"].includes(priority)) {
+            alert("Invalid priority.");
+            return;
+        }
+
+        if (!statusOptions.includes(status)) {
+            alert("Invalid task status.");
+            return;
+        }
+
+        if (editingId === null && dueDate < today()) {
+            alert("Please select today or a future date.");
+            return;
+        }
+
+        const oldTasks = JSON.stringify(tasks);
+
+        if (editingId !== null) {
+
+            const existingTask = tasks.find(
+                task => task.id === editingId
+            );
+
+            if (!existingTask) return;
+
+            existingTask.title = title;
+            existingTask.description = description;
+            existingTask.priority = priority;
+            existingTask.status = status;
+            existingTask.dueDate = dueDate;
+
+        } else {
+
+            const newTask = {
+                id: Date.now().toString() +
+                    Math.random().toString(36).slice(2),
+
+                title,
+                description,
+                priority,
+                status,
+                dueDate,
+                createdAt: Date.now()
+            };
+
+            tasks.unshift(newTask);
+        }
+
+        if (!saveTasks()) {
+            tasks = JSON.parse(oldTasks);
+            return;
+        }
+
+        renderBoard();
+        updateSummary();
+        closeForm();
+
+    });
+
+
+    // =====================================
+    // 7. EDIT TASK
+    // =====================================
+
+    function editTask(id) {
+
+        const task = tasks.find(item => item.id === id);
+
+        if (!task) return;
+
+        editingId = id;
+
+        titleInput.value = task.title;
+        descriptionInput.value = task.description;
+        priorityInput.value = task.priority;
+        statusInput.value = task.status;
+        dateInput.value = task.dueDate;
+
+        // Existing tasks can retain past deadlines.
+        dateInput.min = "";
+
+        modalTitle.textContent = "Edit your task";
+        saveButton.textContent = "Update task";
+
+        modal.classList.add("show");
+
+        titleInput.focus();
+    }
+
+
+    // =====================================
+    // 8. DELETE TASK
+    // =====================================
+
+    function deleteTask(id) {
+
+        const confirmed = confirm(
+            "Do you really want to delete this task?"
+        );
+
+        if (!confirmed) return;
+
+        const oldTasks = [...tasks];
+
+        tasks = tasks.filter(task => task.id !== id);
+
+        if (!saveTasks()) {
+            tasks = oldTasks;
+            return;
+        }
+
+        renderBoard();
+        updateSummary();
+    }
+
+
+    // =====================================
+    // 9. CHANGE TASK STATUS
+    // =====================================
+
+    function changeStatus(id, newStatus) {
+
+        if (!statusOptions.includes(newStatus)) return;
+
+        const task = tasks.find(item => item.id === id);
+
+        if (!task) return;
+
+        const oldStatus = task.status;
+
+        task.status = newStatus;
+
+        if (!saveTasks()) {
+            task.status = oldStatus;
+            return;
+        }
+
+        renderBoard();
+        updateSummary();
+    }
+
+
+    // =====================================
+    // 10. CREATE TASK CARD
+    // =====================================
+
+    function createTaskCard(task) {
+
+        const card = document.createElement("article");
+
+        card.className = "task-card";
+        card.draggable = true;
+        card.dataset.id = task.id;
+
+        const overdue =
+            task.dueDate < today() &&
+            task.status !== "completed";
+
+        const nextStatus = {
+            pending: "progress",
+            progress: "completed",
+            completed: "pending"
+        };
+
+        const nextLabel = {
+            pending: "Start →",
+            progress: "Finish →",
+            completed: "Reopen ↺"
+        };
+
+        card.innerHTML = `
+
+            <div class="card-top">
+
+                <span class="priority-tag ${escapeHTML(task.priority)}">
+                    ${escapeHTML(task.priority)}
+                </span>
+
+                <div class="card-menu">
+
+                    <button class="card-action edit-btn"
+                        data-id="${escapeHTML(task.id)}"
+                        aria-label="Edit task">✎</button>
+
+                    <button class="card-action delete-btn"
+                        data-id="${escapeHTML(task.id)}"
+                        aria-label="Delete task">×</button>
+
+                </div>
+            </div>
+
+            <h4>${escapeHTML(task.title)}</h4>
+
+            <p>${escapeHTML(task.description || "No description added.")}</p>
+
+            <div class="card-bottom">
+
+                <span class="deadline ${overdue ? "overdue" : ""}">
+                    ◷ ${formatDate(task.dueDate)}
+                    ${overdue ? " · Overdue" : ""}
+                </span>
+
+                <button class="status-move move-btn"
+                    data-id="${escapeHTML(task.id)}"
+                    data-status="${nextStatus[task.status]}">
+
+                    ${nextLabel[task.status]}
+
+                </button>
+
+            </div>
+        `;
+
+        return card;
+    }
+
+
+    // =====================================
+    // 11. FILTER AND SORT TASKS
+    // =====================================
+
+    function getFilteredTasks() {
+
+        let result = [...tasks];
+
+        const searchText = searchInput.value.toLowerCase().trim();
+
+        const selectedPriority = priorityFilter.value;
+
+        if (searchText) {
+
+            result = result.filter(task => {
+
+                return (
+                    task.title.toLowerCase().includes(searchText) ||
+                    task.description.toLowerCase().includes(searchText)
+                );
+
+            });
+        }
+
+        if (selectedPriority !== "all") {
+
+            result = result.filter(
+                task => task.priority === selectedPriority
+            );
+        }
+
+        if (sortFilter.value === "newest") {
+
+            result.sort((a, b) => b.createdAt - a.createdAt);
+
+        } else if (sortFilter.value === "oldest") {
+
+            result.sort((a, b) => a.createdAt - b.createdAt);
+
+        } else if (sortFilter.value === "due") {
+
+            result.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+        }
+
+        return result;
+    }
+
+
+    // =====================================
+    // 12. RENDER KANBAN BOARD
+    // =====================================
+
+    function renderBoard() {
+
+        Object.values(columns).forEach(column => {
+            column.innerHTML = "";
+        });
+
+        const filteredTasks = getFilteredTasks();
+
+        const groupedTasks = {
+            pending: [],
+            progress: [],
+            completed: []
+        };
+
+        filteredTasks.forEach(task => {
+            groupedTasks[task.status].push(task);
+        });
+
+        const totalVisible = filteredTasks.length;
+
+        emptyState.style.display =
+            totalVisible === 0 ? "block" : "none";
+
+        Object.keys(columns).forEach(status => {
+
+            const container = columns[status];
+
+            const statusTasks = groupedTasks[status];
+
+            if (statusTasks.length === 0) {
+
+                container.innerHTML = `
+                    <div class="column-empty">
+                        Nothing here yet. Add a task!
+                    </div>
+                `;
+
+            } else {
+
+                statusTasks.forEach(task => {
+
+                    container.appendChild(createTaskCard(task));
+
+                });
+            }
+
+            const countId = {
+                pending: "pendingCount",
+                progress: "progressCount",
+                completed: "completedCount"
+            }[status];
+
+            document.getElementById(countId).textContent =
+                tasks.filter(task => task.status === status).length;
+
+        });
+
+    }
+
+
+    // =====================================
+    // 13. CARD ACTION EVENTS
+    // =====================================
+
+    document.querySelectorAll(".kanban-board").forEach(board => {
+
+        board.addEventListener("click", function (event) {
+
+            const editButton = event.target.closest(".edit-btn");
+            const deleteButton = event.target.closest(".delete-btn");
+            const moveButton = event.target.closest(".move-btn");
+
+            if (editButton) {
+
+                editTask(editButton.dataset.id);
+
+            } else if (deleteButton) {
+
+                deleteTask(deleteButton.dataset.id);
+
+            } else if (moveButton) {
+
+                changeStatus(
+                    moveButton.dataset.id,
+                    moveButton.dataset.status
+                );
+
+            }
+
+        });
+
+    });
+
+
+    // =====================================
+    // 14. ADD TASK TO PARTICULAR COLUMN
+    // =====================================
+
+    document.querySelectorAll(".column-add").forEach(button => {
+
+        button.addEventListener("click", function () {
+
+            openForm(this.dataset.add);
+
+        });
+
+    });
+
+
+    // =====================================
+    // 15. DRAG AND DROP
+    // =====================================
+
+    let draggedTaskId = null;
+
+    document.addEventListener("dragstart", function (event) {
+
+        const card = event.target.closest(".task-card");
+
+        if (!card) return;
+
+        draggedTaskId = card.dataset.id;
+
+        card.classList.add("dragging");
+
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", draggedTaskId);
+
+    });
+
+    document.addEventListener("dragend", function (event) {
+
+        const card = event.target.closest(".task-card");
+
+        if (card) {
+            card.classList.remove("dragging");
+        }
+
+        document.querySelectorAll(".kanban-column").forEach(column => {
+            column.classList.remove("drag-over");
+        });
+
+        draggedTaskId = null;
+
+    });
+
+    document.querySelectorAll(".kanban-column").forEach(column => {
+
+        column.addEventListener("dragover", function (event) {
+
+            event.preventDefault();
+
+            event.dataTransfer.dropEffect = "move";
+
+            this.classList.add("drag-over");
+
+        });
+
+        column.addEventListener("dragleave", function (event) {
+
+            if (!this.contains(event.relatedTarget)) {
+                this.classList.remove("drag-over");
+            }
+
+        });
+
+        column.addEventListener("drop", function (event) {
+
+            event.preventDefault();
+
+            this.classList.remove("drag-over");
+
+            const id = event.dataTransfer.getData("text/plain")
+                || draggedTaskId;
+
+            const newStatus = this.dataset.status;
+
+            const task = tasks.find(item => item.id === id);
+
+            if (!task || !statusOptions.includes(newStatus)) return;
+
+            if (task.status === newStatus) return;
+
+            changeStatus(id, newStatus);
+
+        });
+
+    });
+
+
+    // =====================================
+    // 16. SEARCH AND FILTER EVENTS
+    // =====================================
+
+    searchInput.addEventListener("input", renderBoard);
+
+    priorityFilter.addEventListener("change", renderBoard);
+
+    sortFilter.addEventListener("change", renderBoard);
+
+    clearFilters.addEventListener("click", function () {
+
+        searchInput.value = "";
+        priorityFilter.value = "all";
+        sortFilter.value = "newest";
+
+        renderBoard();
+
+    });
+
+
+    // =====================================
+    // 17. UPDATE SUMMARY
+    // =====================================
+
+    function updateSummary() {
+
+        const total = tasks.length;
+
+        const completed = tasks.filter(
+            task => task.status === "completed"
+        ).length;
+
+        document.getElementById("totalCount").textContent = total;
+
+        document.getElementById("doneCount").textContent = completed;
+
+    }
+
+
+    // =====================================
+    // 18. DARK AND LIGHT MODE
+    // =====================================
+
+    function setTheme(theme) {
+
+        document.body.classList.toggle("dark", theme === "dark");
+
+        themeToggle.textContent =
+            theme === "dark" ? "☀" : "☾";
+    }
+
+    let savedTheme = "light";
+
+    try {
+        savedTheme =
+            localStorage.getItem("fc_workspace_theme") || "light";
+    } catch (error) {
+        console.error("Theme loading error:", error);
+    }
+
+    setTheme(savedTheme);
+
+    themeToggle.addEventListener("click", function () {
+
+        const newTheme = document.body.classList.contains("dark")
+            ? "light"
+            : "dark";
+
+        setTheme(newTheme);
+
+        try {
+            localStorage.setItem("fc_workspace_theme", newTheme);
+        } catch (error) {
+            console.error("Theme saving error:", error);
+        }
+
+    });
+
+
+    // =====================================
+    // 19. INITIALIZE APPLICATION
+    // =====================================
+
+    renderBoard();
+    updateSummary();
+
+    console.log("Feature Complete Workspace is Ready!");
+
+});
